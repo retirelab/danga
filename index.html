@@ -47,7 +47,7 @@
 
   @media (min-width: 768px) {
     .mobile-tabs { display: none !important; }
-    .converter-wrapper { flex-direction: row; gap: 2rem; }
+    .converter-wrapper { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
     .converter-panel { display: block !important; flex: 1; min-width: 0; }
     .panel-title { display: block !important; }
   }
@@ -134,6 +134,7 @@ function App() {
   const [converterType, setConverterType] = useState('flow');
   const [flowValues, setFlowValues] = useState({ m3_h: '', m3_min: '', l_h: '', l_s: '', l_min: '', cc_h: '', cc_min: '', cc_s: '', gal_h: '', gal_min: '', gal_s: '' });
   const [pressureValues, setPressureValues] = useState({ m: '', bar: '', kgf_cm2: '', psi: '', mpa: '', kpa: '' });
+  const [powerValues, setPowerValues] = useState({ kw: '', w: '', hp: '', ps: '' });
 
   // 1 ㎥ = 264.172052 US Gallons, 1 ㎥ = 1,000,000 cc
   const FLOW_RATES = { 
@@ -150,6 +151,12 @@ function App() {
     gal_s: 264.172 / 3600
   };
   const PRESSURE_RATES = { bar: 1, mpa: 0.1, kpa: 100, psi: 14.50377, kgf_cm2: 1.01972, m: 10.19716 };
+  // NIST SP 811: mechanical horsepower and metric horsepower are distinct units.
+  const POWER_WATTS = { kw: 1000, w: 1, hp: 745.6998715822702, ps: 735.49875 };
+  const POWER_UNITS = [
+    { key: 'kw', label: 'kW' }, { key: 'w', label: 'W' },
+    { key: 'hp', label: 'HP (영미)' }, { key: 'ps', label: 'PS (미터)' }
+  ];
 
   const FLOW_UNITS = [
     { key: 'm3_h', label: '㎥/h' }, { key: 'm3_min', label: '㎥/min' },
@@ -226,6 +233,17 @@ function App() {
     const parts = value.split('.');
     if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
 
+    if (type === 'power') {
+      const next = { kw: '', w: '', hp: '', ps: '', [unitKey]: value };
+      const numeric = parseFloat(value);
+      if (Number.isFinite(numeric)) {
+        const watts = numeric * POWER_WATTS[unitKey];
+        for (const k in POWER_WATTS) if (k !== unitKey) next[k] = formatConvertedValue(watts / POWER_WATTS[k]);
+      }
+      setPowerValues(next);
+      return;
+    }
+
     if (type === 'flow') {
       if (value === '') {
         setFlowValues({ m3_h: '', m3_min: '', l_h: '', l_s: '', l_min: '', cc_h: '', cc_min: '', cc_s: '', gal_h: '', gal_min: '', gal_s: '' });
@@ -258,8 +276,10 @@ function App() {
   };
 
   const resetConverter = () => {
-    if (converterType === 'flow') setFlowValues({ m3_h: '', m3_min: '', l_h: '', l_s: '', l_min: '', cc_h: '', cc_min: '', cc_s: '', gal_h: '', gal_min: '', gal_s: '' });
-    else setPressureValues({ m: '', bar: '', kgf_cm2: '', psi: '', mpa: '', kpa: '' });
+    const all = window.innerWidth >= 768;
+    if (all || converterType === 'flow') setFlowValues({ m3_h: '', m3_min: '', l_h: '', l_s: '', l_min: '', cc_h: '', cc_min: '', cc_s: '', gal_h: '', gal_min: '', gal_s: '' });
+    if (all || converterType === 'pressure') setPressureValues({ m: '', bar: '', kgf_cm2: '', psi: '', mpa: '', kpa: '' });
+    if (all || converterType === 'power') setPowerValues({ kw: '', w: '', hp: '', ps: '' });
   };
 
   const saveNewMaker = () => {
@@ -322,7 +342,7 @@ function App() {
       <header style={{background:'white', boxShadow:'0 1px 2px rgba(0,0,0,0.07)', position:'sticky', top:0, zIndex:30}}>
         <div style={{maxWidth:'56rem', margin:'0 auto', padding:'1rem', display:'flex', alignItems:'center', gap:'0.75rem'}}>
           <div style={{background:'#2563eb', padding:'0.5rem', borderRadius:'0.5rem', color:'white', display:'flex'}}><IconCalculator size={24} /></div>
-          <h1 style={{fontSize:'1.25rem', fontWeight:800, color:'#1e293b'}}>단가 계산기 Pro <small style={{fontSize:'0.65rem',color:'#64748b'}}>v0.2.0</small></h1>
+          <h1 style={{fontSize:'1.25rem', fontWeight:800, color:'#1e293b'}}>단가 계산기 Pro <small style={{fontSize:'0.65rem',color:'#64748b'}}>v0.2.1</small></h1>
           <NasCatalog onApply={item=>{
             setNasSelection(item);
             setFactoryPrice(item.price_type==='list'?String(item.price_krw):'');
@@ -501,6 +521,7 @@ function App() {
             <div className="mobile-tabs">
               <button onClick={() => setConverterType('flow')} style={{flex:1, padding:'0.75rem', borderRadius:'0.5rem', border:'none', fontWeight:700, fontSize:'1rem', cursor:'pointer', transition:'all 0.2s', background: converterType === 'flow' ? 'white' : 'transparent', color: converterType === 'flow' ? '#2563eb' : '#64748b', boxShadow: converterType === 'flow' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'}}>유량</button>
               <button onClick={() => setConverterType('pressure')} style={{flex:1, padding:'0.75rem', borderRadius:'0.5rem', border:'none', fontWeight:700, fontSize:'1rem', cursor:'pointer', transition:'all 0.2s', background: converterType === 'pressure' ? 'white' : 'transparent', color: converterType === 'pressure' ? '#2563eb' : '#64748b', boxShadow: converterType === 'pressure' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'}}>압력</button>
+              <button onClick={() => setConverterType('power')} style={{flex:1, padding:'0.75rem', borderRadius:'0.5rem', border:'none', fontWeight:700, fontSize:'1rem', cursor:'pointer', transition:'all 0.2s', background: converterType === 'power' ? 'white' : 'transparent', color: converterType === 'power' ? '#2563eb' : '#64748b', boxShadow: converterType === 'power' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'}}>동력</button>
             </div>
             <div className="converter-wrapper">
               <div className={`converter-panel ${converterType === 'flow' ? 'active' : ''}`}>
@@ -525,6 +546,18 @@ function App() {
                     </div>
                   ))}
                 </div>
+              </div>
+              <div className={`converter-panel ${converterType === 'power' ? 'active' : ''}`}>
+                <h3 className="panel-title">동력 (Power)</h3>
+                <div style={{display:'grid', gridTemplateColumns:'1fr', gap:'0.75rem'}}>
+                  {POWER_UNITS.map(item => (
+                    <div key={item.key} className="converter-input transition-all" style={{display:'flex', alignItems:'center', gap:'0.75rem', padding:'0.85rem 1rem', border:'1px solid #cbd5e1', borderRadius:'0.5rem', background:'white'}}>
+                      <input type="text" inputMode="decimal" aria-label={`동력 ${item.label}`} value={powerValues[item.key]} onChange={e => handleUnitChange('power', item.key, e.target.value)} placeholder="0" style={{flex:1, minWidth:0, textAlign:'right', padding:0, border:'none', outline:'none', fontSize:'1.25rem', fontWeight:800, color:'#2563eb', background:'transparent', width:'100%'}} />
+                      <label style={{fontWeight:700, color:'#475569', width:'80px', textAlign:'left', flexShrink:0, fontSize:'0.9rem'}}>{item.label}</label>
+                    </div>
+                  ))}
+                </div>
+                <p style={{fontSize:'0.8rem', color:'#64748b', marginTop:'1rem', lineHeight:1.7}}>1 HP ≈ 0.7457 kW · 1 PS ≈ 0.7355 kW<br />모터의 정격 표기(예: 0.75 kW / 1 HP)는 환산값과 다를 수 있습니다.</p>
               </div>
             </div>
           </section>
@@ -608,4 +641,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 </script>
 </body>
 </html>
+
 
