@@ -135,6 +135,8 @@ function App() {
   const [flowValues, setFlowValues] = useState({ m3_h: '', m3_min: '', l_h: '', l_s: '', l_min: '', cc_h: '', cc_min: '', cc_s: '', gal_h: '', gal_min: '', gal_s: '' });
   const [pressureValues, setPressureValues] = useState({ m: '', bar: '', kgf_cm2: '', psi: '', mpa: '', kpa: '' });
   const [powerValues, setPowerValues] = useState({ kw: '', w: '', hp: '', ps: '' });
+  const [powerFraction, setPowerFraction] = useState('');
+  const [powerFractionError, setPowerFractionError] = useState('');
 
   // 1 ㎥ = 264.172052 US Gallons, 1 ㎥ = 1,000,000 cc
   const FLOW_RATES = { 
@@ -157,6 +159,15 @@ function App() {
     { key: 'kw', label: 'kW' }, { key: 'w', label: 'W' },
     { key: 'hp', label: 'HP (영미)' }, { key: 'ps', label: 'PS (미터)' }
   ];
+  const formatHPFraction = hp => {
+    for (const denominator of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 64]) {
+      const numerator = Math.round(hp * denominator);
+      if (Math.abs(hp - numerator / denominator) <= 1e-7 * Math.max(1, hp)) {
+        return denominator === 1 ? String(numerator) : `${numerator}/${denominator}`;
+      }
+    }
+    return '';
+  };
 
   const FLOW_UNITS = [
     { key: 'm3_h', label: '㎥/h' }, { key: 'm3_min', label: '㎥/min' },
@@ -236,9 +247,12 @@ function App() {
     if (type === 'power') {
       const next = { kw: '', w: '', hp: '', ps: '', [unitKey]: value };
       const numeric = parseFloat(value);
+      setPowerFractionError('');
+      setPowerFraction('');
       if (Number.isFinite(numeric)) {
         const watts = numeric * POWER_WATTS[unitKey];
         for (const k in POWER_WATTS) if (k !== unitKey) next[k] = formatConvertedValue(watts / POWER_WATTS[k]);
+        setPowerFraction(formatHPFraction(watts / POWER_WATTS.hp));
       }
       setPowerValues(next);
       return;
@@ -275,11 +289,34 @@ function App() {
     }
   };
 
+  const handlePowerFractionChange = raw => {
+    const value = raw.trim().replace(/\s+/g, '').replace(/HP$/i, '').replace(/／/g, '/');
+    const parts = value.match(/^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/);
+    const denominator = parts?.[2] === undefined ? 1 : Number(parts[2]);
+    const hp = parts ? Number(parts[1]) / denominator : NaN;
+    if (value && (!Number.isFinite(hp) || denominator === 0)) {
+      setPowerValues({ kw: '', w: '', hp: '', ps: '' });
+      setPowerFraction(raw);
+      setPowerFractionError(denominator === 0 ? '분모는 0이 될 수 없습니다.' : '1/2 또는 3/4처럼 입력해 주세요.');
+      return;
+    }
+    const next = { kw: '', w: '', hp: '', ps: '' };
+    if (value) {
+      for (const k in POWER_WATTS) next[k] = formatConvertedValue(hp * POWER_WATTS.hp / POWER_WATTS[k]);
+    }
+    setPowerValues(next);
+    setPowerFractionError('');
+    setPowerFraction(raw);
+  };
+
   const resetConverter = () => {
     const all = window.innerWidth >= 768;
     if (all || converterType === 'flow') setFlowValues({ m3_h: '', m3_min: '', l_h: '', l_s: '', l_min: '', cc_h: '', cc_min: '', cc_s: '', gal_h: '', gal_min: '', gal_s: '' });
     if (all || converterType === 'pressure') setPressureValues({ m: '', bar: '', kgf_cm2: '', psi: '', mpa: '', kpa: '' });
-    if (all || converterType === 'power') setPowerValues({ kw: '', w: '', hp: '', ps: '' });
+    if (all || converterType === 'power') {
+      setPowerValues({ kw: '', w: '', hp: '', ps: '' });
+      setPowerFraction(''); setPowerFractionError('');
+    }
   };
 
   const saveNewMaker = () => {
@@ -342,7 +379,7 @@ function App() {
       <header style={{background:'white', boxShadow:'0 1px 2px rgba(0,0,0,0.07)', position:'sticky', top:0, zIndex:30}}>
         <div style={{maxWidth:'56rem', margin:'0 auto', padding:'1rem', display:'flex', alignItems:'center', gap:'0.75rem'}}>
           <div style={{background:'#2563eb', padding:'0.5rem', borderRadius:'0.5rem', color:'white', display:'flex'}}><IconCalculator size={24} /></div>
-          <h1 style={{fontSize:'1.25rem', fontWeight:800, color:'#1e293b'}}>단가 계산기 Pro <small style={{fontSize:'0.65rem',color:'#64748b'}}>v0.2.1</small></h1>
+          <h1 style={{fontSize:'1.25rem', fontWeight:800, color:'#1e293b'}}>단가 계산기 Pro <small style={{fontSize:'0.65rem',color:'#64748b'}}>v0.2.2</small></h1>
           <NasCatalog onApply={item=>{
             setNasSelection(item);
             setFactoryPrice(item.price_type==='list'?String(item.price_krw):'');
@@ -549,6 +586,11 @@ function App() {
               </div>
               <div className={`converter-panel ${converterType === 'power' ? 'active' : ''}`}>
                 <h3 className="panel-title">동력 (Power)</h3>
+                <div className="converter-input transition-all" style={{display:'flex', alignItems:'center', gap:'0.75rem', padding:'0.85rem 1rem', marginBottom:'0.75rem', border:'1px solid #cbd5e1', borderRadius:'0.5rem', background:'white'}}>
+                  <input type="text" aria-label="분수 마력 HP" aria-describedby="power-fraction-help" aria-invalid={!!powerFractionError} value={powerFraction} onChange={e => handlePowerFractionChange(e.target.value)} placeholder="예: 1/2" style={{flex:1, minWidth:0, textAlign:'right', padding:0, border:'none', outline:'none', fontSize:'1.25rem', fontWeight:800, color:'#2563eb', background:'transparent', width:'100%'}} />
+                  <label style={{fontWeight:700, color:'#475569', width:'80px', flexShrink:0, fontSize:'0.9rem'}}>분수 HP</label>
+                </div>
+                <p id="power-fraction-help" style={{fontSize:'0.8rem', color:powerFractionError?'#dc2626':'#64748b', marginBottom:'0.75rem'}} role={powerFractionError?'alert':undefined}>{powerFractionError || '예: 1/2, 1/3, 3/4 · 영미 마력(HP) 기준'}</p>
                 <div style={{display:'grid', gridTemplateColumns:'1fr', gap:'0.75rem'}}>
                   {POWER_UNITS.map(item => (
                     <div key={item.key} className="converter-input transition-all" style={{display:'flex', alignItems:'center', gap:'0.75rem', padding:'0.85rem 1rem', border:'1px solid #cbd5e1', borderRadius:'0.5rem', background:'white'}}>
