@@ -87,7 +87,7 @@ function serverRequest(request){
       if(!item || item.status!=='available' || !Number.isSafeInteger(item.price_krw) || item.price_krw<=0 || item.currency!=='KRW' || item.vat!=='excluded' || ['list','purchase'].indexOf(item.price_type)<0)fail_('적용 가능한 가격이 아닙니다.',409);
       if(!doc || !Number.isInteger(item.source_page) || item.source_page<1 || item.source_page>doc.pages || item.source_sha256!==doc.sha256)fail_('원본 페이지 연결을 확인하세요.',409);
       if(params.revision!==c.revision || String(params.price)!==String(item.price_krw))fail_('조회 후 가격이 변경되었습니다. 다시 검색하세요.',409);
-      pdf_(folder,doc);item.revision=c.revision;item.demo=!!c.demo;return {ok:true,data:item};
+      item.revision=c.revision;item.demo=!!c.demo;return {ok:true,data:item};
     }
     fail_('지원하지 않는 요청입니다.',404);
   } catch(e) {return {ok:false,status:e.status || 503,error:e.status ? e.message : '구글 드라이브 등록 파일과 접근 권한을 확인해 주세요.'};}
