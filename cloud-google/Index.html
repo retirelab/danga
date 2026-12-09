@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>비공개 단가표 · 원본 PDF</title><style>*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#17263c;font:15px/1.6 system-ui,sans-serif}main{max-width:1100px;padding:20px;margin:auto}header,.toolbar,.actions{display:flex;gap:12px;align-items:center;justify-content:space-between}header{align-items:flex-start}h1{font-size:22px;margin:0}h2{font-size:19px;margin:0}p{margin:8px 0;color:#53657b}button,a{cursor:pointer}button{border:1px solid #b5c6de;border-radius:8px;background:white;color:#183c78;padding:10px 16px;font:inherit}button:hover{background:#eff6ff}button:disabled{cursor:not-allowed;opacity:.45}input,select{display:block;width:100%;padding:11px;border:1px solid #b5c6de;border-radius:8px;font:inherit;background:white}input[type=checkbox]{display:inline;width:auto}label{display:block}#login{max-width:390px;background:white;border:1px solid #dce4ee;padding:25px;border-radius:14px;margin:45px auto}#login button{width:100%;background:#2563eb;color:white;margin-top:15px}#pin{margin-top:8px}#error{color:#b42318;white-space:pre-line}#demo{color:#9a4511;background:#fff7dc}#demo:empty{display:none}.toolbar{justify-content:flex-start;margin:18px 0;flex-wrap:wrap}.grow{flex:1;min-width:190px}article,details{background:white;border:1px solid #dce4ee;padding:16px;border-radius:12px;margin:12px 0}article h3{margin:4px 0;font-size:18px}.actions{justify-content:flex-start;flex-wrap:wrap}.money{font-weight:750;color:#174bb0;font-size:19px}.badge{color:#9a4511}dialog{width:96vw;max-width:1300px;height:94vh;border:1px solid #cbd5e1;border-radius:12px;padding:18px;overflow:auto}dialog::backdrop{background:#10243f99}#pdfFrame{width:100%;height:calc(94vh - 330px);min-height:260px;border:1px solid #cbd5e1}#page{width:110px}#confirmLabel{padding:10px;background:#eff6ff}#apply{margin-top:8px;background:#2563eb;color:white}[hidden]{display:none!important}@media(max-width:600px){main{padding:12px}h1{font-size:19px}dialog{padding:10px}#pdfFrame{height:48vh}}
+
+</style></head>
+<body><main>
+<header><div><h1>비공개 단가표 · 원본 PDF</h1><p>모델·동력·재질·모터 포함 여부와 적용일을 원본으로 대조하세요.</p></div><button id="lock" hidden>잠금</button></header>
+<p id="error" role="alert"></p>
+<form id="login"><label for="pin">공용 비밀번호 4자리</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required><button>잠금 해제</button><p>5회 실패 시 15분 잠금 · 메인 계산기 탭을 닫거나 잠금을 누르면 다시 인증합니다.</p></form>
+<section id="catalog" hidden><p id="demo"></p><section class="toolbar"><label>업체<select id="maker"><option value="">전체 업체</option></select></label><label class="grow">모델·사양 검색<input id="query" type="search" placeholder="모델명, kW, 재질 등"></label></section>
+<details open><summary>원본 단가표 전체 보기</summary><div id="documents"></div></details><p id="count" role="status"></p><div id="results"></div></section>
+</main>
+<dialog id="pdfDialog" aria-labelledby="pdfTitle"><header><div><h2 id="pdfTitle">원본 PDF</h2><p id="pdfMeta"></p></div><button id="pdfClose">닫기</button></header><div class="toolbar"><label>PDF 페이지<input id="page" type="number" min="1" value="1"></label><button id="jump">이동</button><a id="pdfNew" target="_blank" rel="noopener">새 창으로 보기</a></div><p>표의 단위·부가세·동력·재질·포함 품목을 확인하세요. 브라우저가 페이지 이동을 지원하지 않으면 PDF 도구에서 직접 이동하세요.</p><iframe id="pdfFrame" title="원본 단가표 PDF"></iframe><label id="confirmLabel"><input id="confirmed" type="checkbox"> 원본 PDF의 모델·사양·금액·단위·적용일을 대조했습니다.</label><button id="apply" disabled>확인한 가격을 계산기에 적용</button></dialog>
+<script>window.DANGA_CHANNEL=<?!= JSON.stringify(channel) ?>;window.DANGA_VIEWER_HTML="\u003c!doctype html>\u003chtml lang=\"ko\">\u003chead>\u003cmeta charset=\"UTF-8\">\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\u003ctitle>단가표 원본\u003c/title>\u003cstyle>*{box-sizing:border-box}body{margin:0;background:#e6eaf0;color:#16263d;font:15px system-ui,sans-serif}header{position:sticky;top:0;background:white;border-bottom:1px solid #bcc8d9;padding:10px 14px;z-index:1}strong{display:block;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button,input{font:inherit;border:1px solid #bdcadd;border-radius:7px;background:white;padding:8px;min-height:40px}button{cursor:pointer}button:disabled{opacity:.4}input{width:65px}#status{margin:10px 14px;color:#52637a}#paper{overflow:auto;padding:0 12px 24px;text-align:center}canvas{display:none;background:white;box-shadow:0 2px 10px #13243b26;max-width:none;vertical-align:top}@media(max-width:600px){header{padding:8px}nav{gap:5px;font-size:13px}button,input{padding:6px;min-height:38px}#paper{padding:0 6px 20px}}\n\n\u003c/style>\u003c/head>\u003cbody>\u003cheader>\u003cstrong id=\"title\">단가표 원본\u003c/strong>\u003cnav>\u003cbutton id=\"prev\">◀\u003c/button>\u003cinput id=\"page\" type=\"number\" min=\"1\" value=\"1\" aria-label=\"페이지\"> / \u003cspan id=\"total\">-\u003c/span>\u003cbutton id=\"next\">▶\u003c/button>\u003cbutton id=\"smaller\">−\u003c/button>\u003cspan id=\"zoom\">150%\u003c/span>\u003cbutton id=\"larger\">＋\u003c/button>\u003cbutton id=\"fit\">화면 맞춤\u003c/button>\u003cbutton id=\"actual\">100%\u003c/button>\u003c/nav>\u003c/header>\u003cp id=\"status\" role=\"status\">불러오는 중…\u003c/p>\u003cmain id=\"paper\">\u003ccanvas id=\"canvas\">\u003c/canvas>\u003c/main>\u003cscript type=\"module\">import {getDocument,GlobalWorkerOptions} from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';\nGlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs';\nconst $=id=>document.getElementById(id);\nlet pdf=null,loading=null,renderTask=null,pageNumber=1,scale=1.5,fit=false,revision=0,source=null,loadVersion=0;\nconst origin=location.origin;\nfunction status(message){$('status').textContent=message;}\nasync function render(){\n  if(!pdf)return;const ticket=++revision;\n  if(renderTask){renderTask.cancel();renderTask=null;}\n  try{\n    const page=await pdf.getPage(pageNumber);if(ticket!==revision)return;\n    const natural=page.getViewport({scale:1});\n    const width=Math.max(200,document.documentElement.clientWidth-(innerWidth\u003c600?12:24));\n    if(fit)scale=Math.min(1,width/natural.width);\n    // Limit backing canvas memory on mobile; CSS size remains the chosen zoom.\n    const viewport=page.getViewport({scale});const ratio=Math.min(devicePixelRatio||1,2,4096/viewport.width,6000/viewport.height);\n    const canvas=$('canvas');canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';canvas.style.display='inline-block';\n    $('page').value=pageNumber;$('page').max=pdf.numPages;$('total').textContent=pdf.numPages;$('zoom').textContent=Math.round(scale*100)+'%';$('prev').disabled=pageNumber\u003c=1;$('next').disabled=pageNumber>=pdf.numPages;\n    status('원본을 표시하는 중입니다…');\n    renderTask=page.render({canvasContext:canvas.getContext('2d'),viewport,transform:[ratio,0,0,ratio,0,0]});await renderTask.promise;\n    if(ticket===revision){renderTask=null;status('원본 '+pageNumber+' / '+pdf.numPages+'쪽');}\n  }catch(e){if(ticket===revision && e.name!=='RenderingCancelledException')status('PDF 표시 실패: '+e.message);}\n}\nasync function load(message){\n  const generation=++loadVersion;\n  ++revision;if(renderTask){renderTask.cancel();renderTask=null;}\n  if(loading)await loading.destroy();if(generation!==loadVersion)return;pdf=null;status('원본 PDF를 불러오는 중입니다…');\n  document.title=message.title || '단가표 원본';$('title').textContent=document.title;\n  try{\n    const task=getDocument({data:new Uint8Array(message.data),isEvalSupported:false,cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/standard_fonts/',wasmUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/wasm/'});\n    loading=task;const documentPDF=await task.promise;if(loading!==task)return;pdf=documentPDF;pageNumber=Math.max(1,Math.min(pdf.numPages,Number(message.page)||1));fit=false;scale=1.5;window.scrollTo(0,0);await render();\n  }catch(e){status('PDF를 열지 못했습니다: '+e.message);}\n}\nwindow.addEventListener('message',event=>{\n  if(event.origin!==origin || !event.source)return;\n  if(event.data?.type==='danga:pdf-ping'){\n    if(source && event.source!==source)return;source=event.source;source.postMessage({type:'danga:pdf-ready'},origin);return;\n  }\n  if(event.source===source && event.data?.type==='danga:pdf-data' && event.data.data instanceof ArrayBuffer)load(event.data);\n});\nfunction move(value){if(!pdf)return;const next=Math.max(1,Math.min(pdf.numPages,Number(value)||1));if(next===pageNumber)return;pageNumber=next;window.scrollTo(0,0);render();}\n$('prev').onclick=()=>move(pageNumber-1);$('next').onclick=()=>move(pageNumber+1);$('page').onchange=()=>move($('page').value);\n$('smaller').onclick=()=>{fit=false;scale=Math.max(.25,scale-.15);render();};$('larger').onclick=()=>{fit=false;scale=Math.min(3,scale+.15);render();};$('fit').onclick=()=>{fit=true;render();};$('actual').onclick=()=>{fit=false;scale=1;render();};\nfunction editing(target){return target instanceof Element && !!target.closest('input,textarea,select,[contenteditable]:not([contenteditable=\"false\"])');}\nwindow.addEventListener('keydown',event=>{\n  if(!pdf || editing(event.target) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)return;\n  const direction={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];\n  if(!direction)return;event.preventDefault();if(!event.repeat)move(pageNumber+direction);\n});\n// Scroll tall pages normally, then turn one page at the top/bottom edge.\nlet wheelDistance=0,wheelDirection=0,wheelTime=0,lastTurn=-Infinity;\nwindow.addEventListener('wheel',event=>{\n  if(!pdf || editing(event.target) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX)>Math.abs(event.deltaY))return;\n  const now=performance.now(),direction=Math.sign(event.deltaY),scroll=document.scrollingElement;\n  const atEdge=direction\u003c0?scroll.scrollTop\u003c=2:scroll.scrollTop+innerHeight>=scroll.scrollHeight-2;\n  if(!atEdge){wheelDistance=0;return;}\n  if((direction\u003c0 && pageNumber===1) || (direction>0 && pageNumber===pdf.numPages))return;\n  event.preventDefault();\n  if(now-lastTurn\u003c650){wheelTime=now;wheelDistance=0;return;}\n  if(direction!==wheelDirection || now-wheelTime>200)wheelDistance=0;\n  wheelDirection=direction;wheelTime=now;\n  wheelDistance+=Math.abs(event.deltaY)*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);\n  if(wheelDistance>=60){wheelDistance=0;lastTurn=now;move(pageNumber+direction);}\n},{passive:false});\nlet resize;window.addEventListener('resize',()=>{clearTimeout(resize);if(fit)resize=setTimeout(render,150);});\nwindow.addEventListener('pagehide',()=>{++revision;if(loading)loading.destroy();});\n\n\u003c/script>\u003c/body>\u003c/html>";</script><script>'use strict';
+(() => {
+  const PARENT='https://retirelab.github.io';
+  const CHANNEL=window.DANGA_CHANNEL;
+  const $=id=>document.getElementById(id);
+  let pdfRequest=0;
+  let pdfTab=null, pdfTabRequest=0;
+  const externalPDFs=new Set();
+  let token='', catalog=null, blobURL='', selected=null, currentDoc=null;
+  const error=message=>{$('error').textContent=message || '';};
+  const money=n=>new Intl.NumberFormat('ko-KR').format(n)+'원';
+  const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
+  const button=(label,handler)=>{const e=text('button',label);e.type='button';e.addEventListener('click',handler);return e;};
+  function clearPDF(){pdfRequest++; $('pdfFrame').removeAttribute('src');$('pdfNew').removeAttribute('href');if(blobURL)URL.revokeObjectURL(blobURL);blobURL='';selected=null;currentDoc=null;$('confirmed').checked=false;$('apply').disabled=true; }
+  function reset(){for(const url of externalPDFs)URL.revokeObjectURL(url);externalPDFs.clear();token='';catalog=null;clearPDF();if($('pdfDialog').open)$('pdfDialog').close();$('results').replaceChildren();$('documents').replaceChildren();$('catalog').hidden=true;$('login').hidden=false;$('lock').hidden=true;$('pin').value='';}
+  function rpc(action,params={},body,auth=token){
+    return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(()=>reject(new Error('구글 서비스 연결에 실패했습니다.'))).serverRequest({action,params,body:body || null,token:auth}));
+  }
+  async function request(action,params={},body){
+    const result=await rpc(action,params,body);
+    if(!result.ok){if(result.status===401 && action!=='login')reset();throw new Error(result.error);}
+    if(result.pdf){const bytes=Uint8Array.from(atob(result.pdf),c=>c.charCodeAt(0));return {arrayBuffer:async()=>bytes.buffer,blob:async()=>new Blob([bytes],{type:'application/pdf'})};}
+    return {json:async()=>result.data};
+  }
+  async function lock(message='잠겼습니다.') {const old=token;reset();error(message);if(old)await rpc('logout',{},null,old).catch(()=>{});}
+  $('lock').onclick=()=>lock();
+  $('pin').oninput=()=>{$('pin').value=$('pin').value.replace(/[^0-9]/g,'').slice(0,4);};
+  $('login').onsubmit=async e=>{e.preventDefault();error('');const submit=e.submitter;submit.disabled=true;
+    try {const data=await (await request('login',{}, {pin:$('pin').value})).json();$('pin').value='';token=data.token;
+      catalog=await (await request('catalog')).json();$('login').hidden=true;$('catalog').hidden=false;$('lock').hidden=false;
+      $('maker').replaceChildren(new Option('전체 업체',''));[...new Set(catalog.items.map(i=>i.maker))].sort().forEach(m=>$('maker').add(new Option(m,m)));
+      $('demo').textContent=catalog.demo?'가상 샘플입니다. 실제 견적에 사용하지 마세요.':'';
+      $('documents').replaceChildren();(catalog.documents || []).forEach(doc=>$('documents').append(button(doc.title+' · '+doc.pages+'쪽 · 새 탭으로 보기',()=>openPDFTab(doc))));
+      if(!catalog.documents?.length)$('documents').append(text('p','등록된 원본 PDF가 없습니다.'));
+      render();
+    }catch(e){if(token)reset();error(e.message);}finally{submit.disabled=false;}
+  };
+  const norm=s=>String(s || '').toUpperCase().replace(/[\s-]/g,'');
+  // Field model: controller series + number of pumps + pump model.
+  function systemAlias(item){
+    const series=String(item.category || '').match(/^(NSQP|NSQ|XQP|IOP|N747D)\b/i)?.[1]?.toUpperCase();
+    const count=String(item.spec || '').match(/\b([2-6])\s*Pump\b/i)?.[1];
+    const pump=String(item.model || '').replace(/\s+/g,'').toUpperCase();
+    return series && count && /^XRL[0-9]/.test(pump) ? `${series}-${count}${pump}` : '';
+  }
+  function matchesQuery(item,query){
+    const needle=norm(query),alias=systemAlias(item);
+    if(/^(NSQP|NSQ|XQP|IOP|N747D)[2-6]XRL/.test(needle))return norm(alias)===needle;
+    return norm([alias,item.maker,item.model,item.spec,item.category].join(' ')).includes(needle);
+  }
+  function render(){
+    if(!catalog)return;const matches=catalog.items.filter(i=>(!$('maker').value || i.maker===$('maker').value) && matchesQuery(i,$('query').value));
+    $('count').textContent=`검색 ${matches.length}건 · 개정 ${catalog.revision || '-'}${matches.length>100?' · 처음 100건 표시':''}`;$('results').replaceChildren();
+    matches.slice(0,100).forEach(item=>{const card=document.createElement('article');card.append(text('p',`${item.maker} · ${item.category || ''} · 적용 ${item.effective_date || '미등록'}`),text('h3',systemAlias(item) || item.model),text('p',item.spec),text('p',item.status==='available'?`${item.price_type==='purchase'?'매입가':'정가/공장도가'} ${money(item.price_krw)} · 부가세 별도`:'본사 문의 / 적용 불가','money'));
+      const doc=catalog.documents?.find(d=>d.id===item.document_id);const linked=doc && Number.isInteger(item.source_page) && item.source_page>0 && item.source_page<=doc.pages && item.source_sha256===doc.sha256;
+      if(linked){
+        card.append(text('p',`${doc.title} · PDF ${item.source_page}쪽${item.printed_page?' · 인쇄 '+item.printed_page+'쪽':''}`));
+        const actions=document.createElement('div');actions.className='actions';
+        if(item.status==='available'){
+          const applyButton=button(money(item.price_krw)+' 바로 적용',()=>applyDirect(item,applyButton));actions.append(applyButton);
+        }
+        actions.append(button('원본 PDF ↗',()=>openPDFTab(doc,item.source_page)));card.append(actions);
+      }
+      else card.append(text('p','원본 페이지 연결 전 · 가격 적용을 막았습니다.','badge'));
+      if(!item.verified)card.append(text('p','자동 추출 가격 · 견적 확정 전 원본 확인을 권장합니다.','badge'));$('results').append(card);
+    });
+  }
+  $('query').oninput=render;$('maker').onchange=render;
+  function jump(){if(!blobURL)return;const page=Math.max(1,Math.min(currentDoc.pages,Number($('page').value)||1));$('page').value=page;const url=blobURL+'#page='+page+'&zoom=100';$('pdfFrame').src=url;$('pdfNew').href=url;$('confirmed').checked=false;$('apply').disabled=true;}
+  async function applyDirect(item,control){
+    error('');control.disabled=true;
+    try{
+      const fresh=await (await request('select',{id:item.id,revision:catalog.revision,price:String(item.price_krw)})).json();
+      const alias=systemAlias(fresh);if(alias){fresh.pump_model=fresh.model;fresh.model=alias;}
+      if(window.parent===window)throw new Error('GitHub 계산기의 단가표 버튼에서 열어 적용해 주세요.');
+      window.top.postMessage({channel:CHANNEL,type:'danga:apply-price',version:1,item:fresh},PARENT);
+    }catch(e){error(e.message);}finally{control.disabled=false;}
+  }
+  function waitPDFViewer(tab){
+    return new Promise((resolve,reject)=>{
+      const origin=location.origin;
+      const cleanup=()=>{clearInterval(ping);clearTimeout(timeout);window.removeEventListener('message',receive);};
+      const receive=event=>{if(event.origin===origin && event.source===tab && event.data?.type==='danga:pdf-ready'){cleanup();resolve();}};
+      window.addEventListener('message',receive);
+      const ping=setInterval(()=>{if(tab.closed){cleanup();reject(new Error('PDF 탭이 닫혔습니다.'));}else tab.postMessage({type:'danga:pdf-ping'},origin);},200);
+      const timeout=setTimeout(()=>{cleanup();reject(new Error('전용 PDF 뷰어를 불러오지 못했습니다. 구글 앱 배포을 확인해 주세요.'));},20000);
+    });
+  }
+  async function openPDFTab(doc,page=1){
+    error('');const ticket=++pdfTabRequest;
+    const reused=pdfTab && !pdfTab.closed;
+    const tab=reused?pdfTab:window.open('about:blank','_blank');
+    if(!tab){error('새 탭이 차단되었습니다. 이 사이트의 팝업을 허용한 뒤 다시 눌러주세요.');return;}
+    pdfTab=tab;if(!reused){tab.document.open();tab.document.write(window.DANGA_VIEWER_HTML.replace('const origin=location.origin;', 'const origin='+JSON.stringify(location.origin)+';'));tab.document.close();tab.opener=null;}tab.focus();const loginToken=token;
+    try{
+      const ready=waitPDFViewer(tab);ready.catch(()=>{});
+      // Authorization stays in the NAS widget, never in the viewer URL or tab.
+      const response=await request('pdf',{id:doc.id});const data=await response.arrayBuffer();
+      await ready;
+      if(ticket!==pdfTabRequest || token!==loginToken || !token || tab.closed)return;
+      tab.postMessage({type:'danga:pdf-data',title:doc.title,page:Math.max(1,Math.min(doc.pages,Number(page)||1)),data},location.origin,[data]);tab.focus();
+    }catch(e){if(ticket===pdfTabRequest)error(e.message);}
+  }
+  async function openPDF(doc,page,item){error('');clearPDF();const ticket=pdfRequest;$('pdfTitle').textContent=doc.title;$('pdfMeta').textContent=`적용일 ${doc.effective_date || '-'} · ${doc.pages}쪽${item?' · '+item.model+' · '+item.spec+' · '+(item.status==='available'?money(item.price_krw):'문의'):''}`;
+    $('confirmLabel').hidden=true;$('apply').hidden=true;$('pdfDialog').showModal();
+    try {const response=await request('pdf',{id:doc.id});const blob=await response.blob();if(!$('pdfDialog').open || ticket!==pdfRequest)return;blobURL=URL.createObjectURL(blob);currentDoc=doc;selected=item;$('page').max=doc.pages;$('page').value=page;jump();
+      const canApply=item?.status==='available' && item.source_sha256===doc.sha256;$('confirmLabel').hidden=!canApply;$('apply').hidden=!canApply;
+    }catch(e){if(ticket===pdfRequest){$('pdfDialog').close();error(e.message);}}
+  }
+  $('jump').onclick=jump;$('pdfClose').onclick=()=>$('pdfDialog').close();$('pdfDialog').addEventListener('close',clearPDF);
+  $('confirmed').onchange=()=>{$('apply').disabled=!$('confirmed').checked;};
+  $('apply').onclick=async()=>{if(!selected || !$('confirmed').checked || !blobURL)return;$('apply').disabled=true;
+    try {const item=await (await request('select',{id:selected.id,revision:catalog.revision,price:String(selected.price_krw)})).json();
+      if(window.parent===window)throw new Error('GitHub 계산기의 단가표 버튼에서 열어 적용해 주세요.');
+      window.top.postMessage({channel:CHANNEL,type:'danga:apply-price',version:1,item},PARENT);$('pdfDialog').close();
+    }catch(e){error(e.message);$('pdfDialog').close();}
+  };
+  window.addEventListener('pageshow',e=>{if(e.persisted)reset();});
+  window.addEventListener('pagehide',()=>{const old=token;reset();if(old)rpc('logout',{},null,old).catch(()=>{});});
+  window.top.postMessage({type:'danga:cloud-ready',channel:CHANNEL},PARENT);
+})();
+</script></body></html>
+
