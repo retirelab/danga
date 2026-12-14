@@ -69,7 +69,7 @@
         card.append(text('p',`${doc.title} · PDF ${item.source_page}쪽${item.printed_page?' · 인쇄 '+item.printed_page+'쪽':''}`));
         const actions=document.createElement('div');actions.className='actions';
         if(item.status==='available'){
-          const applyButton=button(money(item.price_krw)+' 바로 적용',()=>applyDirect(item,applyButton));actions.append(applyButton);
+          actions.append(button(money(item.price_krw)+' 바로 적용',()=>applyDirect(item)));
         }
         actions.append(button('원본 PDF ↗',()=>openPDFTab(doc,item.source_page)));card.append(actions);
       }
@@ -79,14 +79,16 @@
   }
   $('query').oninput=render;$('maker').onchange=render;
   function jump(){if(!blobURL)return;const page=Math.max(1,Math.min(currentDoc.pages,Number($('page').value)||1));$('page').value=page;const url=blobURL+'#page='+page+'&zoom=100';$('pdfFrame').src=url;$('pdfNew').href=url;$('confirmed').checked=false;$('apply').disabled=true;}
-  async function applyDirect(item,control){
-    error('');control.disabled=true;
+  function applyDirect(item){
+    error('');
+    if(!token || !catalog || item.status!=='available')return;
     try{
-      const fresh=await (await request('select',{id:item.id,revision:catalog.revision,price:String(item.price_krw)})).json();
-      const alias=systemAlias(fresh);if(alias){fresh.pump_model=fresh.model;fresh.model=alias;}
       if(window.parent===window)throw new Error('GitHub 계산기의 단가표 버튼에서 열어 적용해 주세요.');
-      window.top.postMessage({channel:CHANNEL,type:'danga:apply-price',version:1,item:fresh},PARENT);
-    }catch(e){error(e.message);}finally{control.disabled=false;}
+      const selectedItem={...item,revision:catalog.revision,demo:!!catalog.demo};
+      const alias=systemAlias(item);
+      if(alias){selectedItem.pump_model=item.model;selectedItem.model=alias;}
+      window.top.postMessage({channel:CHANNEL,type:'danga:apply-price',version:1,item:selectedItem},PARENT);
+    }catch(e){error(e.message);}
   }
   function waitPDFViewer(tab){
     return new Promise((resolve,reject)=>{
