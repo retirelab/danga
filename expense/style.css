@@ -213,3 +213,20 @@
   .expense-tool .expense-ai-fields { grid-template-columns: 1fr; }
   .expense-tool .expense-ai-fields button { justify-self: start; }
 }
+
+.expense-tool .review-cards {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .5rem;
+}
+.expense-tool .review-cards:empty { display: none; }
+.expense-tool .review-card {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .75rem;
+  border: 1px solid #dbe4f0;
+  border-radius: .65rem;
+}
+.expense-tool .review-card input { flex: 0 0 auto; }
+.expense-tool .review-apply { margin: 0 1rem .8rem; }
