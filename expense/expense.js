@@ -90,7 +90,7 @@ export function parseTransactions(workbook, rules, sample = false) {
 }
 export function stateOf(row) {
   if (row.excluded) return 'excluded';
-  if (row.aiReview || row.issue || (row.duplicate && !row.confirmed) || !row.day || !row.merchant ||
+  if (row.issue || (row.duplicate && !row.confirmed) || !row.day || !row.merchant ||
       !Number.isSafeInteger(row.amount) || row.amount <= 0 || !validAccountCode(row.card,row.sample) ||
       !knownCodes.has(row.account)) return 'pending';
   return 'ready';

@@ -230,3 +230,18 @@
 }
 .expense-tool .review-card input { flex: 0 0 auto; }
 .expense-tool .review-apply { margin: 0 1rem .8rem; }
+
+.expense-tool .list-search { flex-wrap: wrap; }
+.expense-tool .list-search label { white-space: nowrap; }
+.expense-tool .list-search input { min-width: 8rem; }
+.expense-tool .account-group th {
+  padding: .65rem .75rem;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+.expense-tool .account-group span { margin-inline-start: .65rem; font-weight: 400; }
+.expense-tool .unselected { color: #475569; background: #f1f5f9; }
+@media (max-width: 640px) {
+  .expense-tool tbody .account-group { display: block; }
+  .expense-tool .account-group th { display: block; }
+}

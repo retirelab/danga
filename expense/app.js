@@ -1,14 +1,14 @@
 import { requestGemini } from './gemini.js?v=transaction-review';
 import { readWorkbook } from './xlsx.js';
-import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js?v=transaction-review';
+import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js?v=account-groups';
 
 export async function mountExpense(root) {
-  const response = await fetch(new URL('./panel.html?v=transaction-review', import.meta.url));
+  const response = await fetch(new URL('./panel.html?v=account-groups', import.meta.url));
   if (!response.ok) throw new Error('지출결의서 화면을 읽을 수 없습니다.');
   root.innerHTML = await response.text();
   const $ = id => root.querySelector('#'+id);
   const price = n => Number.isFinite(n) ? n.toLocaleString('ko-KR')+'원' : '—';
-  const labels = { ready:'복사 가능', pending:'확인 필요', excluded:'제외' };
+  const labels = { ready:'복사 가능', pending:'확인 필요', excluded:'제외', unselected:'카드 미선택' };
   const localDate = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
   let filter = 'all', transactions = [], importVersion = 0;
   let aiBusy = false;
@@ -186,9 +186,15 @@ export async function mountExpense(root) {
     refresh();
     $('card-link-notice').textContent = message;
   });
+  function displayState(row) {
+    const state = stateOf(row);
+    if (state === 'pending' && !row.issue && !row.card && row.cardKey &&
+        validAccountCode(mapping[row.cardKey]?.code)) return 'unselected';
+    return state;
+  }
   function visibleRows() {
     const query = merchantKey($('transaction-search').value);
-    return transactions.filter(row => (filter==='all' || stateOf(row)===filter) &&
+    return transactions.filter(row => (filter==='all' || displayState(row)===filter) &&
       (!query || merchantKey(row.merchant).includes(query) || row.cardSuffix.includes(query) || merchantKey(mapping[row.cardKey]?.name).includes(query)));
   }
   function canSelect(row) {
@@ -228,10 +234,9 @@ export async function mountExpense(root) {
     $('batch-status').textContent = targets.length+'건에 계정과목을 적용했습니다.';
   }
 
-  function setAccount(row, code) {
+  function setAccount(row, code, fromGemini = false) {
     row.account = code;
-    row.aiReview = '';
-    row.recommendation = null;
+    row.geminiAccount = fromGemini;
   }
 
   function reviewInput(row) {
@@ -283,15 +288,13 @@ export async function mountExpense(root) {
       if (!unchanged()) throw new Error('검토 중 입력이 바뀌었습니다. Gemini 검토를 다시 눌러 주세요.');
       valid.forEach((row, index) => {
         const code = accountLabels.has(codes[index]) ? codes[index] : null;
-        row.recommendation = null;
-        row.aiReview = '';
-        if (row.issue || row.excluded === '1:1 전액 취소') return;
-        if (!row.account && code) setAccount(row, code);
-        if (!code || row.account !== code) {
-          row.recommendation = code;
-          row.aiReview = code ? '현재 계정과목과 Gemini 추천이 다릅니다.' : '계정과목 또는 사용 목적을 확인해 주세요.';
-        }
+        if (row.issue || row.excluded) return;
+        if (code) setAccount(row, code, true);
+        else if (row.geminiAccount) setAccount(row, '');
       });
+      $('transaction-view').value = 'account';
+      filter = 'all';
+      resetSelection();
       publishOutput();
       const pending = rows.filter(row => stateOf(row) === 'pending').length;
       $('ai-status').textContent = '검토 '+rows.length+'건 · 복사 가능 '+published.count+'건 · 확인 필요 '+pending+'건';
@@ -310,9 +313,36 @@ export async function mountExpense(root) {
     refresh('수정사항을 반영했습니다. 복사 대상 '+published.count+'건');
   });
 
+  function renderAccountGroups(rows) {
+    const groups = new Map(accountLabels);
+    groups.set('unclassified', '미분류');
+    groups.set('unselected', '카드 미선택');
+    groups.set('excluded', '제외');
+    const byAccount = new Map();
+    for (const row of rows) {
+      const state = displayState(row);
+      const key = state === 'excluded' || state === 'unselected' ? state
+        : accountLabels.has(row.account) ? row.account : 'unclassified';
+      if (!byAccount.has(key)) byAccount.set(key, []);
+      byAccount.get(key).push(row);
+    }
+    for (const [key, title] of groups) {
+      const group = byAccount.get(key);
+      if (!group?.length) continue;
+      const heading = element('tr','','account-group');
+      const cell = element('th');
+      cell.scope = 'row';
+      cell.colSpan = 6;
+      cell.append(element('strong',title),element('span',group.length+'건'));
+      heading.append(cell);
+      $('rows').append(heading);
+      for (const row of group) renderRow(row);
+    }
+  }
+
   function refresh(message = '') {
     refreshCardSummary();
-    const pending = transactions.filter(row => stateOf(row) === 'pending');
+    const pending = transactions.filter(row => displayState(row) === 'pending');
     $('total').textContent = transactions.length+'건';
     $('pending').textContent = pending.length+'건';
     $('count').textContent = (published?.count ?? 0)+'건';
@@ -332,12 +362,13 @@ export async function mountExpense(root) {
       const tr = element('tr'), td = element('td',transactions.length ? '표시할 거래가 없습니다.' : '카드사 엑셀을 선택해 주세요.','empty');
       td.colSpan = 6; tr.append(td); $('rows').append(tr);
     }
-    for (const row of visible) renderRow(row);
+    if ($('transaction-view').value === 'account') renderAccountGroups(visible);
+    else for (const row of visible) renderRow(row);
     updateBatchControls();
     updateRecommendationControls();
   }
   function renderRow(row) {
-    const state = stateOf(row), tr = element('tr');
+    const state = displayState(row), tr = element('tr');
     const checkCell = element('td','','row-check');
     if (canSelect(row)) {
       const input = element('input');
@@ -371,11 +402,7 @@ export async function mountExpense(root) {
       const accountSelect = select(row.merchant+' 계정과목',accountOptions.slice(0,8),row.account,value=>updateField('account',value),accountOptions.slice(8));
       accountSelect.id = 'account-'+row.id;
       account.append(accountSelect);
-      if (row.recommendation) {
-        const recommendation = row.recommendation;
-        account.append(element('small','Gemini 추천 · '+accountLabels.get(recommendation),'ai-suggestion'));
-        account.append(btn('추천 적용',()=>updateField('account',recommendation)));
-      }
+      if (row.geminiAccount) account.append(element('small','Gemini 분류','ai-suggestion'));
       if (row.account && !row.issue && row.merchant) {
         const same = transactions.filter(other => other.id!==row.id && !other.excluded && !other.issue && merchantKey(other.merchant)===merchantKey(row.merchant));
         if (same.length) account.append(btn('같은 가맹점에 적용',()=>{ for (const other of same) setAccount(other,row.account); dirty = !!published; refresh('같은 가맹점 '+same.length+'건에 적용했습니다.'); }));
@@ -383,10 +410,10 @@ export async function mountExpense(root) {
       }
     }
     status.append(element('span',labels[state],'pill '+state));
-    const detail = row.excluded || row.issue || (!row.sample && !row.card ? (row.cardKey ? '카드·계좌 선택 필요' : '카드번호 확인 필요') : '') || (row.duplicate && !row.confirmed ? '중복·취소 후보' : !row.day || !row.merchant || !Number.isSafeInteger(row.amount) || row.amount<=0 ? '원본 값 확인' : '') || row.aiReview;
+    const detail = row.excluded || row.issue || (!row.sample && !row.card ? (row.cardKey ? '카드·계좌 선택 필요' : '카드번호 확인 필요') : '') || (row.duplicate && !row.confirmed ? '중복·취소 후보' : !row.day || !row.merchant || !Number.isSafeInteger(row.amount) || row.amount<=0 ? '원본 값 확인' : !row.account ? '계정과목 선택 필요' : '');
     if (detail) status.append(element('small',detail));
-    if (state !== 'excluded' && !row.issue && (row.duplicate && !row.confirmed || row.aiReview && row.account)) {
-      status.append(btn('포함 확인',()=>{row.confirmed=true;row.aiReview='';row.recommendation=null;dirty=!!published;refresh();}));
+    if (state !== 'excluded' && !row.issue && row.duplicate && !row.confirmed) {
+      status.append(btn('포함 확인',()=>{row.confirmed=true;dirty=!!published;refresh();}));
     }
     if (state !== 'excluded') status.append(btn('제외',()=>{row.excluded='검토 후 제외';dirty=!!published;refresh();}));
     if (row.excluded === '검토 후 제외') status.append(btn('제외 취소',()=>{row.excluded='';dirty=!!published;refresh();}));
@@ -404,6 +431,7 @@ export async function mountExpense(root) {
   function setFile(name, items, detected) {
     $('source').textContent = name; $('import-error').hidden = true;
     transactions = items; importedCards = detected; filter = 'all';
+    $('transaction-view').value = 'date';
     reviewCards.clear();
     published = null;
     dirty = false;
@@ -436,6 +464,7 @@ export async function mountExpense(root) {
     if (filter===button.dataset.filter) return;
     filter=button.dataset.filter; resetSelection(); refresh();
   });
+  $('transaction-view').addEventListener('change',()=>refresh());
   $('transaction-search').addEventListener('input',()=>{resetSelection();refresh();});
   $('select-visible').addEventListener('change',event=>{
     for (const input of $('rows').querySelectorAll('input[type=checkbox]')) setRowSelection(input,event.target.checked);

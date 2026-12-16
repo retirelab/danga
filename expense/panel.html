@@ -36,7 +36,11 @@
  <div class="review-apply">
   <button type="button" id="apply-review" class="btn-primary" disabled>수정사항 적용</button>
  </div>
- <div class="list-search"><label for="transaction-search">거래 검색</label><input id="transaction-search" type="search" placeholder="가맹점명, 카드명, 끝 4자리"></div>
+ <div class="list-search">
+  <label for="transaction-search">거래 검색</label><input id="transaction-search" type="search" placeholder="가맹점명, 카드명, 끝 4자리">
+  <label for="transaction-view">보기</label>
+  <select id="transaction-view"><option value="date">승인일순</option><option value="account">계정과목별</option></select>
+ </div>
  <div class="batch" aria-label="거래 일괄 적용">
   <div class="batch-selection">
    <label><input id="select-visible" type="checkbox"> 표시된 거래 모두 선택</label>
