@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import { accounts, merchantKey } from '../../expense/expense.js';
 
 const origin = 'https://retirelab.github.io';
@@ -23,12 +22,6 @@ function json(data, status = 200) {
       'Vary': 'Origin'
     }
   });
-}
-
-function authorized(req, token) {
-  const supplied = Buffer.from(req.headers.get('authorization') || '');
-  const expected = Buffer.from('Bearer ' + token);
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
 function normalizeMerchants(values) {
@@ -68,10 +61,8 @@ export default async function expenseAccounts(req) {
   if (req.method === 'OPTIONS') return json(null, 204);
   if (req.method !== 'POST') return json({ error: 'POST 요청만 사용할 수 있습니다.' }, 405);
 
-  const token = process.env.DANGA_EXPENSE_TOKEN;
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!token || token.length < 32 || !apiKey) return json({ error: '서버의 Gemini 연결 설정을 확인해 주세요.' }, 503);
-  if (!authorized(req, token)) return json({ error: '접속 암호를 확인해 주세요.' }, 401);
+  if (!apiKey) return json({ error: '서버의 Gemini 연결 설정을 확인해 주세요.' }, 503);
 
   let merchants;
   try {

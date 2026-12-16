@@ -1,4 +1,4 @@
-import { requestGemini, savedGeminiHost } from './gemini.js';
+import { requestGemini } from './gemini.js';
 import { readWorkbook } from './xlsx.js';
 import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js';
 
@@ -13,7 +13,6 @@ export async function mountExpense(root) {
   let filter = 'all', transactions = [], importVersion = 0;
   let aiBusy = false;
   const accountLabels = new Map(accounts);
-  $('ai-host').value = savedGeminiHost();
   const selected = new Set();
   const mappingStorage = 'danga-expense-card-mappings';
   let mapping = {};
@@ -204,42 +203,15 @@ export async function mountExpense(root) {
   function updateRecommendationControls() {
     const count = transactions.filter(row => needsRecommendation(row) && row.recommendation).length;
     $('ai-recommend').disabled = aiBusy || !transactions.some(needsRecommendation);
-    $('ai-test').disabled = aiBusy;
     $('ai-apply').hidden = !count;
     $('ai-apply').disabled = aiBusy;
     $('ai-apply').textContent = '추천 ' + count + '건 일괄 적용';
   }
 
-  function geminiRequest(merchants, host = $('ai-host').value, token = $('ai-token').value) {
-    return requestGemini(host, token, merchants);
-  }
-
-  async function checkGemini() {
-    aiBusy = true;
-    updateRecommendationControls();
-    $('ai-status').textContent = 'Gemini 연결 확인 중…';
-    try {
-      await geminiRequest([]);
-      $('ai-status').textContent = 'Gemini에 연결됐습니다.';
-    } catch (error) {
-      $('ai-status').textContent = error.message;
-    } finally {
-      aiBusy = false;
-      updateRecommendationControls();
-    }
-  }
-
   async function recommendAccounts() {
-    if (!$('ai-host').value.trim() || !$('ai-token').value) {
-      $('ai-settings').open = true;
-      $('ai-status').textContent = 'Netlify 주소와 접속 암호를 입력해 주세요.';
-      return;
-    }
     const pending = transactions.filter(needsRecommendation);
     if (!pending.length) return;
     const startedWith = transactions;
-    const host = $('ai-host').value;
-    const token = $('ai-token').value;
     const merchantNames = [...new Map(pending.map(row => [merchantKey(row.merchant), row.merchant])).entries()];
     aiBusy = true;
     updateRecommendationControls();
@@ -248,7 +220,7 @@ export async function mountExpense(root) {
       for (let start = 0; start < merchantNames.length; start += 25) {
         if (transactions !== startedWith) return;
         const batch = merchantNames.slice(start, start + 25);
-        const { recommendations } = await geminiRequest(batch.map(([,name]) => name), host, token);
+        const { recommendations } = await requestGemini(batch.map(([,name]) => name));
         if (transactions !== startedWith) return;
         const lookup = new Map(batch.map(([key], index) => [key, recommendations[index]]));
         for (const row of pending) {
@@ -270,7 +242,6 @@ export async function mountExpense(root) {
     }
   }
 
-  $('ai-test').addEventListener('click',checkGemini);
   $('ai-recommend').addEventListener('click',recommendAccounts);
   $('ai-apply').addEventListener('click',()=>{
     const recommended = transactions.filter(row => needsRecommendation(row) && row.recommendation);
