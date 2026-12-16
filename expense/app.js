@@ -1,9 +1,9 @@
-import { requestGemini } from './gemini.js';
+import { requestGemini } from './gemini.js?v=transaction-review';
 import { readWorkbook } from './xlsx.js';
-import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js';
+import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js?v=transaction-review';
 
 export async function mountExpense(root) {
-  const response = await fetch(new URL('./panel.html', import.meta.url));
+  const response = await fetch(new URL('./panel.html?v=transaction-review', import.meta.url));
   if (!response.ok) throw new Error('지출결의서 화면을 읽을 수 없습니다.');
   root.innerHTML = await response.text();
   const $ = id => root.querySelector('#'+id);
