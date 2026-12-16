@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>단가 계산기 Pro & 단위환산기</title>
+<link rel="stylesheet" href="./expense/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -44,6 +45,10 @@
   .converter-panel { display: none; }
   .converter-panel.active { display: block; }
   .panel-title { display: none; font-weight: 700; color: #475569; margin-bottom: 1rem; font-size: 1.1rem; padding-bottom: 0.5rem; border-bottom: 2px solid #e2e8f0; }
+
+  @media (max-width: 480px) {
+    .calculator-nav button svg { display: none; }
+  }
 
   @media (min-width: 768px) {
     .mobile-tabs { display: none !important; }
@@ -91,6 +96,9 @@ window.NasCatalog = function NasCatalog({onApply}) {
 };
 
 </script>
+<script>
+  window.loadDangaExpense = () => import(new URL('./expense/app.js', document.baseURI).href);
+</script>
 <script type="text/babel">
 const { useState, useEffect, useMemo } = React;
 
@@ -105,6 +113,7 @@ const Icon = ({ d, size = 20, color = "currentColor" }) => (
     {Array.isArray(d) ? d.map((p,i) => <path key={i} d={p} />) : <path d={d} />}
   </svg>
 );
+const IconExpense = ({size}) => <Icon size={size} d="M6 3h12a1 1 0 0 1 1 1v16l-3-2-4 2-4-2-3 2V4a1 1 0 0 1 1-1zm3 5h6m-6 4h6" />;
 const IconCalculator = ({size}) => <Icon size={size} d={["M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z","M8 6h8","M8 10h2","M8 14h2","M8 18h2","M14 10h2","M14 14h2","M14 18h2"]} />;
 const IconFactory = ({size}) => <Icon size={size} d={["M2 20V10l5-5 5 5V4l5 5v11H2z","M9 20v-5h6v5"]} />;
 const IconCopy = ({size}) => <Icon size={size} d={["M8 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2","M16 4h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2","M10 4h4v4h-4z"]} />;
@@ -121,6 +130,31 @@ const IconDivide = ({size}) => <Icon size={size} d={["M5 12h14","M12 7a1 1 0 1 0
 const IconHistory = ({size}) => <Icon size={size} d={["M3 3v5h5","M3.05 13A9 9 0 1 0 6 5.3L3 8","M12 7v5l3 3"]} />;
 const IconPercent = ({size}) => <Icon size={size} d={["M19 5L5 19","M6.5 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z","M17.5 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"]} />;
 const IconRepeat = ({size}) => <Icon size={size} d={["M17 1l4 4-4 4", "M3 11V9a4 4 0 0 1 4-4h14", "M7 23l-4-4 4-4", "M21 13v2a4 4 0 0 1-4 4H3"]} />;
+
+function ExpenseTool({ active }) {
+  const host = React.useRef(null);
+  const load = React.useRef(null);
+  const [status, setStatus] = useState('loading');
+
+  useEffect(() => {
+    if (!active || load.current) return;
+    load.current = window.loadDangaExpense()
+      .then(module => module.mountExpense(host.current))
+      .then(() => setStatus('ready'))
+      .catch(error => {
+        console.error('Unable to load the expense tool', error);
+        setStatus('error');
+      });
+  }, [active]);
+
+  return (
+    <div className="expense-tool" hidden={!active}>
+      <div ref={host} />
+      {status === 'loading' && <p className="muted" role="status">지출결의서 불러오는 중…</p>}
+      {status === 'error' && <p role="alert" className="error">지출결의서를 열지 못했습니다. 페이지를 새로고침해 주세요.</p>}
+    </div>
+  );
+}
 
 function App() {
   const [activeTab, setActiveTab] = useState('forward');
@@ -421,15 +455,16 @@ function App() {
             setForwardPrice(String(item.price_krw));setActiveTab('forward');
           }} />
         </div>
-        <div style={{maxWidth:'56rem', margin:'0 auto', display:'flex', overflowX:'auto', padding:'0 1rem', borderBottom:'1px solid #e2e8f0'}}>
+        <div className="calculator-nav" style={{maxWidth:'56rem', margin:'0 auto', display:'flex', overflowX:'auto', padding:'0 1rem', borderBottom:'1px solid #e2e8f0'}}>
           {[
             { id:'forward', label:'단가/견적', Icon: IconCalculator },
             { id:'reverse', label:'과거역산', Icon: IconHistory },
             { id:'calc', label:'사칙연산', Icon: IconPlus },
             { id:'converter', label:'단위환산', Icon: IconRepeat },
+            { id:'expense', label:'지출결의서', Icon: IconExpense },
           ].map(tab => (
             <button key={tab.id} onClick={() => { setActiveTab(tab.id); setCopiedRow(null); }}
-              style={{flex:1, minWidth:'80px', padding:'0.75rem 0.25rem', fontSize:'0.85rem', fontWeight:700, borderBottom: activeTab === tab.id ? '2px solid #2563eb' : '2px solid transparent',
+              style={{flex:1, minWidth:0, padding:'0.75rem 0.25rem', fontSize:'0.85rem', fontWeight:700, boxShadow: activeTab === tab.id ? 'inset 0 -2px #2563eb' : 'none',
                 color: activeTab === tab.id ? '#2563eb' : '#64748b', background:'none', display:'flex', alignItems:'center', justifyContent:'center', gap:'0.25rem', cursor:'pointer', transition:'all 0.15s', border:'none', whiteSpace:'nowrap'}}>
               <tab.Icon size={16} />{tab.label}
             </button>
@@ -438,7 +473,8 @@ function App() {
       </header>
 
       <main style={{maxWidth:'56rem', margin:'0 auto', padding:'0 1rem', marginTop:'1.5rem'}}>
-        {nasSelection && <aside style={{background:'#eff6ff',border:'1px solid #bfdbfe',borderRadius:'0.75rem',padding:'1rem',marginBottom:'1rem'}}>
+        <ExpenseTool active={activeTab === 'expense'} />
+        {activeTab !== 'expense' && nasSelection && <aside style={{background:'#eff6ff',border:'1px solid #bfdbfe',borderRadius:'0.75rem',padding:'1rem',marginBottom:'1rem'}}>
           <strong>{nasSelection.maker} · {nasSelection.model}</strong><p>{nasSelection.spec}</p>
           <p>원본 적용 당시 · {nasSelection.price_type==='purchase'?'매입가':'정가/공장도가'} {formatNumber(nasSelection.price_krw)}원 · 부가세 별도 · 적용일 {nasSelection.effective_date || '-'} · PDF {nasSelection.source_page}쪽 · 개정 {nasSelection.revision}</p>
           <p style={{color:'#b45309'}}>{nasSelection.demo?'가상 샘플 · 실제 견적에 사용하지 마세요.':nasSelection.verified?'등록 시 원본 대조를 마친 가격입니다.':'자동 추출 가격입니다. 견적 확정 전 원본과 사양을 확인하세요.'} {nasSelection.price_type==='purchase'?'매입가를 직접 적용했습니다. 할인계수 설정은 유지됩니다.':'현재 설정한 할인계수와 기준 단계를 적용했습니다.'}</p>
