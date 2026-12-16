@@ -1,3 +1,4 @@
+import { requestGemini, savedGeminiHost } from './gemini.js';
 import { readWorkbook } from './xlsx.js';
 import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js';
 
@@ -10,6 +11,9 @@ export async function mountExpense(root) {
   const labels = { ready:'복사 가능', pending:'확인 필요', excluded:'제외' };
   const localDate = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
   let filter = 'all', transactions = [], importVersion = 0;
+  let aiBusy = false;
+  const accountLabels = new Map(accounts);
+  $('ai-host').value = savedGeminiHost();
   const selected = new Set();
   const mappingStorage = 'danga-expense-card-mappings';
   let mapping = {};
@@ -193,6 +197,88 @@ export async function mountExpense(root) {
     $('batch-status').textContent = targets.length+'건에 계정과목을 적용했습니다.';
   }
 
+  function needsRecommendation(row) {
+    return canSelect(row) && !row.account && row.merchant && row.merchant.length <= 160;
+  }
+
+  function updateRecommendationControls() {
+    const count = transactions.filter(row => needsRecommendation(row) && row.recommendation).length;
+    $('ai-recommend').disabled = aiBusy || !transactions.some(needsRecommendation);
+    $('ai-test').disabled = aiBusy;
+    $('ai-apply').hidden = !count;
+    $('ai-apply').disabled = aiBusy;
+    $('ai-apply').textContent = '추천 ' + count + '건 일괄 적용';
+  }
+
+  function geminiRequest(merchants, host = $('ai-host').value, token = $('ai-token').value) {
+    return requestGemini(host, token, merchants);
+  }
+
+  async function checkGemini() {
+    aiBusy = true;
+    updateRecommendationControls();
+    $('ai-status').textContent = 'Gemini 연결 확인 중…';
+    try {
+      await geminiRequest([]);
+      $('ai-status').textContent = 'Gemini에 연결됐습니다.';
+    } catch (error) {
+      $('ai-status').textContent = error.message;
+    } finally {
+      aiBusy = false;
+      updateRecommendationControls();
+    }
+  }
+
+  async function recommendAccounts() {
+    if (!$('ai-host').value.trim() || !$('ai-token').value) {
+      $('ai-settings').open = true;
+      $('ai-status').textContent = 'Netlify 주소와 접속 암호를 입력해 주세요.';
+      return;
+    }
+    const pending = transactions.filter(needsRecommendation);
+    if (!pending.length) return;
+    const startedWith = transactions;
+    const host = $('ai-host').value;
+    const token = $('ai-token').value;
+    const merchantNames = [...new Map(pending.map(row => [merchantKey(row.merchant), row.merchant])).entries()];
+    aiBusy = true;
+    updateRecommendationControls();
+    $('ai-status').textContent = '가맹점 ' + merchantNames.length + '곳의 계정과목을 확인하는 중…';
+    try {
+      for (let start = 0; start < merchantNames.length; start += 25) {
+        if (transactions !== startedWith) return;
+        const batch = merchantNames.slice(start, start + 25);
+        const { recommendations } = await geminiRequest(batch.map(([,name]) => name), host, token);
+        if (transactions !== startedWith) return;
+        const lookup = new Map(batch.map(([key], index) => [key, recommendations[index]]));
+        for (const row of pending) {
+          const key = merchantKey(row.merchant);
+          if (!needsRecommendation(row) || !lookup.has(key)) continue;
+          const code = lookup.get(key);
+          row.recommendation = accountLabels.has(code) ? code : null;
+        }
+        refresh();
+      }
+      const recommended = pending.filter(row => needsRecommendation(row) && row.recommendation).length;
+      const review = pending.filter(needsRecommendation).length - recommended;
+      $('ai-status').textContent = '추천 ' + recommended + '건 · 직접 확인 ' + review + '건';
+    } catch (error) {
+      if (transactions === startedWith) $('ai-status').textContent = error.message;
+    } finally {
+      aiBusy = false;
+      updateRecommendationControls();
+    }
+  }
+
+  $('ai-test').addEventListener('click',checkGemini);
+  $('ai-recommend').addEventListener('click',recommendAccounts);
+  $('ai-apply').addEventListener('click',()=>{
+    const recommended = transactions.filter(row => needsRecommendation(row) && row.recommendation);
+    for (const row of recommended) row.account = row.recommendation;
+    refresh();
+    $('ai-status').textContent = recommended.length + '건의 계정과목을 적용했습니다.';
+  });
+
   function refresh(message = '') {
     refreshCardSummary();
     const ready = transactions.filter(row => stateOf(row) === 'ready');
@@ -218,6 +304,7 @@ export async function mountExpense(root) {
     }
     for (const row of visible) renderRow(row);
     updateBatchControls();
+    updateRecommendationControls();
   }
   function renderRow(row) {
     const state = stateOf(row), tr = element('tr');
@@ -252,6 +339,11 @@ export async function mountExpense(root) {
       const accountSelect = select(row.merchant+' 계정과목',accountOptions.slice(0,8),row.account,value=>updateField('account',value),accountOptions.slice(8));
       accountSelect.id = 'account-'+row.id;
       account.append(accountSelect);
+      if (needsRecommendation(row) && row.recommendation) {
+        const recommendation = row.recommendation;
+        account.append(element('small','Gemini 추천 · '+accountLabels.get(recommendation),'ai-suggestion'));
+        account.append(btn('추천 적용',()=>updateField('account',recommendation)));
+      }
       if (row.account && !row.issue && row.merchant) {
         const same = transactions.filter(other => other.id!==row.id && !other.excluded && !other.issue && merchantKey(other.merchant)===merchantKey(row.merchant));
         if (same.length) account.append(btn('같은 가맹점에 적용',()=>{ for (const other of same) other.account=row.account; refresh('같은 가맹점 '+same.length+'건에 적용했습니다.'); }));
@@ -278,6 +370,7 @@ export async function mountExpense(root) {
   function setFile(name, items, detected) {
     $('source').textContent = name; $('import-error').hidden = true;
     transactions = items; importedCards = detected; filter = 'all';
+    $('ai-status').textContent = '';
     $('transaction-search').value = '';
     resetSelection(); refresh();
   }

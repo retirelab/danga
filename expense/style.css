@@ -179,3 +179,37 @@
   .expense-tool td.empty { grid-column: 1 / -1; grid-row: auto; }
   .expense-tool .card-link-row { grid-template-columns: 1fr; }
 }
+
+.expense-tool .expense-ai {
+  padding: .75rem 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.expense-tool .expense-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: .35rem;
+}
+.expense-tool #ai-settings { margin-top: .35rem; }
+.expense-tool #ai-settings summary { cursor: pointer; color: #2563eb; font-size: .875rem; }
+.expense-tool .expense-ai-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: .5rem;
+  align-items: end;
+  padding-top: .45rem;
+}
+.expense-tool .expense-ai-fields input {
+  display: block;
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: .5rem;
+  padding: .5rem .625rem;
+}
+.expense-tool #ai-status:empty { display: none; }
+.expense-tool #ai-status { margin-top: .375rem; }
+.expense-tool td .ai-suggestion { color: #1d4ed8; }
+@media (max-width: 640px) {
+  .expense-tool .expense-ai-fields { grid-template-columns: 1fr; }
+  .expense-tool .expense-ai-fields button { justify-self: start; }
+}
