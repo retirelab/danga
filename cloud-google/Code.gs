@@ -4,6 +4,23 @@ function doGet(e) {
   template.channel = /^[a-f0-9]{64}$/.test((e.parameter || {}).channel || '') ? e.parameter.channel : '';
   return template.evaluate().setTitle('회사 비공개 단가표').addMetaTag('viewport','width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
+function doPost(e) {
+  var valid = false;
+  try {
+    var contents = e.postData.contents;
+    var ticket = contents.length <= 128 && JSON.parse(contents).expenseTicket;
+    if (typeof ticket === 'string' && /^[a-f0-9]{64}$/.test(ticket)) {
+      var cacheKey = 'expense:' + hash_(ticket);
+      var sessionKey = CacheService.getScriptCache().get(cacheKey);
+      var properties = PropertiesService.getScriptProperties();
+      var raw = sessionKey && properties.getProperty(sessionKey);
+      valid = !!raw && JSON.parse(raw).version === properties.getProperty('PIN_HASH');
+    }
+  } catch (_) {}
+  return ContentService.createTextOutput(JSON.stringify({valid:valid}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 function setupCompanyDrive() {
   var active=Session.getActiveUser().getEmail(), owner=Session.getEffectiveUser().getEmail();
   if(!active || active!==owner)throw new Error('회사 계정의 편집기에서 실행해 주세요.');
@@ -71,6 +88,11 @@ function serverRequest(request){
       } finally {lock.releaseLock();}
     }
     var key=session_(r.token,p);
+    if (action === 'expense-ticket') {
+      var ticket = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+      CacheService.getScriptCache().put('expense:' + hash_(ticket), key, 300);
+      return {ok:true,data:{ticket:ticket}};
+    }
     if(action==='logout'){p.deleteProperty(key);return {ok:true,data:{ok:true}};}
     if(action==='status')return {ok:true,data:{authenticated:true}};
     var folder=DriveApp.getFolderById(p.getProperty('FOLDER_ID')),c=catalog_(folder),params=r.params || {};

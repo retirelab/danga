@@ -1,13 +1,12 @@
 # 지출결의서 Gemini 연결
 
-단가계산기는 기존 GitHub Pages 주소에서 사용합니다. Netlify에는 추천 함수만 배포합니다.
+Netlify의 Production에 등록된 `GEMINI_API_KEY`를 사용합니다. 직원은 기존 단가계산기에서 **Gemini 계정 추천**을 누릅니다. 현재 페이지에서 회사 단가표를 이미 잠금 해제했으면 그 상태를 재사용합니다. 처음 사용할 때에는 기존 회사 단가표의 공용 PIN 입력 화면이 열립니다.
 
-1. Netlify에 새 프로젝트를 만들고 GitHub의 `retirelab/danga` 저장소와 `main` 브랜치를 연결합니다. 저장소의 `netlify.toml`이 함수 경로와 게시 폴더를 설정합니다.
-2. 새 프로젝트의 **Environment variables**에서 아래 두 값을 등록합니다. 설정 화면에 범위 선택이 있으면 **Functions**를 포함합니다.
-   - `GEMINI_API_KEY`에는 Google AI Studio에서 발급한 본인 API 키를 입력합니다.
-   - `DANGA_EXPENSE_TOKEN`에는 API 키와 별개로 만든 32자 이상의 무작위 접속 암호를 입력합니다.
-3. 환경변수를 저장한 뒤 배포를 한 번 실행합니다.
-4. 단가계산기의 **지출결의서 → Gemini 연결 설정**에서 Netlify 프로젝트의 HTTPS 주소와 `DANGA_EXPENSE_TOKEN` 값을 입력하고 **연결 확인**을 누릅니다.
-5. 카드 엑셀을 불러온 뒤 **Gemini 계정 추천**을 누르고, 검토한 결과를 개별 또는 일괄 적용합니다.
+배포 순서
 
-Netlify 접속 암호는 현재 페이지 메모리에만 유지합니다. API 키는 Netlify 함수가 읽습니다. Gemini 추천 요청에는 중복을 제거한 가맹점명과 계정과목 후보만 포함됩니다.
+1. 회사 Apps Script 프로젝트에 이 변경의 `cloud-google/Code.gs` 및 `cloud-google/Index.html`을 반영합니다. 기존 웹 앱 배포를 새 버전으로 업데이트해 주소를 유지합니다. `setupCompanyDrive`를 실행할 필요는 없습니다.
+2. 이 변경을 병합하고 Netlify 함수와 GitHub Pages 배포가 완료될 때까지 기다립니다.
+3. 단가표를 잠금 해제한 브라우저와 새 브라우저에서 각각 가상 거래로 추천을 확인합니다.
+4. 기존 페이지 버전의 이용을 끝냈으면 Netlify에서 `DANGA_EXPENSE_TOKEN`을 삭제하고 재배포할 수 있습니다.
+
+회사 단가표의 로그인 토큰은 Apps Script 창에서 사용합니다. 앱은 Gemini 추천용으로만 발급한 별도 권한을 사용합니다. Netlify는 추천을 실행하기 전에 Apps Script에 권한과 로그인 상태를 확인합니다.

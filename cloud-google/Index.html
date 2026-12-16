@@ -35,6 +35,26 @@
     return {json:async()=>result.data};
   }
   async function lock(message='잠겼습니다.') {const old=token;reset();error(message);if(old)await rpc('logout',{},null,old).catch(()=>{});}
+  let waitingForExpense = null;
+  async function sendExpenseTicket(id) {
+    const activeToken = token;
+    try {
+      const {ticket} = await (await request('expense-ticket')).json();
+      if (activeToken !== token) return;
+      window.top.postMessage({channel:CHANNEL,type:'danga:expense-ticket',id,ticket},PARENT);
+    } catch (e) {
+      window.top.postMessage({channel:CHANNEL,type:'danga:expense-ticket',id,error:e.message},PARENT);
+    }
+  }
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (event.origin !== PARENT || event.source !== window.top || !CHANNEL ||
+        message?.channel !== CHANNEL || message.type !== 'danga:expense-request' ||
+        typeof message.id !== 'string' || !/^[a-f0-9-]{36}$/.test(message.id)) return;
+    if (token) { void sendExpenseTicket(message.id); return; }
+    waitingForExpense = message.id;
+    window.top.postMessage({channel:CHANNEL,type:'danga:expense-login',id:message.id},PARENT);
+  });
   $('lock').onclick=()=>lock();
   $('pin').oninput=()=>{$('pin').value=$('pin').value.replace(/[^0-9]/g,'').slice(0,4);};
   $('login').onsubmit=async e=>{e.preventDefault();error('');const submit=e.submitter;submit.disabled=true;
@@ -45,6 +65,11 @@
       $('documents').replaceChildren();(catalog.documents || []).forEach(doc=>$('documents').append(button(doc.title+' · '+doc.pages+'쪽 · 새 탭으로 보기',()=>openPDFTab(doc))));
       if(!catalog.documents?.length)$('documents').append(text('p','등록된 원본 PDF가 없습니다.'));
       render();
+      if (waitingForExpense) {
+        const id = waitingForExpense;
+        waitingForExpense = null;
+        void sendExpenseTicket(id);
+      }
     }catch(e){if(token)reset();error(e.message);}finally{submit.disabled=false;}
   };
   const norm=s=>String(s || '').toUpperCase().replace(/[\s-]/g,'');
@@ -131,7 +156,7 @@
   };
   window.addEventListener('pageshow',e=>{if(e.persisted)reset();});
   window.addEventListener('pagehide',()=>{const old=token;reset();if(old)rpc('logout',{},null,old).catch(()=>{});});
-  window.top.postMessage({type:'danga:cloud-ready',channel:CHANNEL},PARENT);
+  window.top.postMessage({type:'danga:cloud-ready',channel:CHANNEL,expenseAuth:1},PARENT);
 })();
 </script></body></html>
 

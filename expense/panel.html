@@ -33,14 +33,6 @@
    <button type="button" id="ai-apply" class="btn-primary" hidden>추천 일괄 적용</button>
   </div>
   <p class="muted">미분류 거래의 가맹점명만 Gemini로 보내 계정과목을 추천받습니다.</p>
-  <details id="ai-settings">
-   <summary>Gemini 연결 설정</summary>
-   <div class="expense-ai-fields">
-    <label>Netlify 사이트 주소<input type="text" id="ai-host" inputmode="url" placeholder="사이트이름.netlify.app" autocomplete="off"></label>
-    <label>Netlify 접속 암호<input type="password" id="ai-token" autocomplete="off"></label>
-    <button type="button" id="ai-test" class="btn-outline">연결 확인</button>
-   </div>
-  </details>
   <p id="ai-status" class="muted" role="status"></p>
  </div>
  <div class="list-search"><label for="transaction-search">거래 검색</label><input id="transaction-search" type="search" placeholder="가맹점명, 카드명, 끝 4자리"></div>

@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { accounts, merchantKey } from '../../expense/expense.js';
 
 const origin = 'https://retirelab.github.io';
+const companyLoginUrl = 'https://script.google.com/macros/s/AKfycbx8VbzziftagA0yhsVmxdjx9oegOu3jOmSs0_ZZKJv9tIITzYx1U8P2YJCOc8NE5Xq4mw/exec';
 const model = 'gemini-3.1-flash-lite';
 const modelUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + model;
 const codes = ['review', ...accounts.map(([code]) => code)];
@@ -29,6 +30,19 @@ function authorized(req, token) {
   const supplied = Buffer.from(req.headers.get('authorization') || '');
   const expected = Buffer.from('Bearer ' + token);
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+async function checkCompanySession(req) {
+  const ticket = (req.headers.get('authorization') || '').match(/^DangaSession ([a-f0-9]{64})$/)?.[1];
+  if (!ticket) return false;
+  const response = await fetch(companyLoginUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expenseTicket: ticket }),
+    signal: AbortSignal.timeout(7500)
+  });
+  if (!response.ok) throw new Error('Company authentication unavailable');
+  return (await response.json())?.valid === true;
 }
 
 function normalizeMerchants(values) {
@@ -70,8 +84,15 @@ export default async function expenseAccounts(req) {
 
   const token = process.env.DANGA_EXPENSE_TOKEN;
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!token || token.length < 32 || !apiKey) return json({ error: '서버의 Gemini 연결 설정을 확인해 주세요.' }, 503);
-  if (!authorized(req, token)) return json({ error: '접속 암호를 확인해 주세요.' }, 401);
+  if (!apiKey) return json({ error: '서버의 Gemini 연결 설정을 확인해 주세요.' }, 503);
+  try {
+    const legacyAccess = token?.length >= 32 && authorized(req, token);
+    if (!legacyAccess && !await checkCompanySession(req)) {
+      return json({ error: '회사 단가표 잠금 해제 후 다시 시도해 주세요.' }, 401);
+    }
+  } catch {
+    return json({ error: '회사 로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.' }, 503);
+  }
 
   let merchants;
   try {
