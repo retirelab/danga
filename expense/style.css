@@ -251,3 +251,28 @@
   .expense-tool tbody .account-group { display: block; }
   .expense-tool .account-group th { display: block; }
 }
+
+.expense-tool .account-totals {
+  grid-column: 1 / -1;
+  border-top: 1px solid #e2e8f0;
+  padding-top: .75rem;
+}
+.expense-tool .account-totals h3 { margin: 0 0 .5rem; font-size: .95rem; }
+.expense-tool .account-totals dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: .375rem .75rem;
+  margin: 0;
+}
+.expense-tool .account-totals dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: .5rem;
+  padding: .45rem .625rem;
+  border-radius: .5rem;
+  background: #f8fafc;
+  font-size: .875rem;
+}
+.expense-tool .account-totals dd { margin: 0; white-space: nowrap; }
+.expense-tool .account-total-amount { font-weight: 700; font-variant-numeric: tabular-nums; }

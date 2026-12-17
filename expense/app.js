@@ -3,7 +3,7 @@ import { readWorkbook } from './xlsx.js';
 import { accounts, merchantKey, outputRows, parseTransactions, stateOf, stripCardSeparators, validAccountCode } from './expense.js?v=account-groups';
 
 export async function mountExpense(root) {
-  const response = await fetch(new URL('./panel.html?v=account-groups', import.meta.url));
+  const response = await fetch(new URL('./panel.html?v=account-totals', import.meta.url));
   if (!response.ok) throw new Error('지출결의서 화면을 읽을 수 없습니다.');
   root.innerHTML = await response.text();
   const $ = id => root.querySelector('#'+id);
@@ -268,7 +268,18 @@ export async function mountExpense(root) {
 
   function publishOutput() {
     const output = outputRows(transactions,$('date').value);
-    published = { text:output.map(row=>row.join('\t')).join('\n'), count:output.length, sum:output.reduce((total,row)=>total+Number(row[6]),0) };
+    const accountTotals = new Map();
+    let sum = 0;
+    for (const row of output) {
+      const accountCode = row[3];
+      const amount = Number(row[6]);
+      const total = accountTotals.get(accountCode) ?? { count:0, amount:0 };
+      total.count++;
+      total.amount += amount;
+      accountTotals.set(accountCode,total);
+      sum += amount;
+    }
+    published = { text:output.map(row=>row.join('\t')).join('\n'), count:output.length, sum, accountTotals };
     dirty = false;
   }
 
@@ -351,6 +362,20 @@ export async function mountExpense(root) {
     }
   }
 
+  function renderAccountTotals() {
+    const list = $('account-totals-list');
+    list.replaceChildren();
+    $('account-totals').hidden = !published?.count;
+    if (!published?.count) return;
+    for (const [code,name] of accountLabels) {
+      const total = published.accountTotals.get(code);
+      if (!total) continue;
+      const item = element('div');
+      item.append(element('dt',name),element('dd',total.count+'건','muted'),element('dd',price(total.amount),'account-total-amount'));
+      list.append(item);
+    }
+  }
+
   function refresh(message = '') {
     refreshCardSummary();
     const pending = transactions.filter(needsConfirmation);
@@ -359,6 +384,7 @@ export async function mountExpense(root) {
     $('count').textContent = (published?.count ?? 0)+'건';
     $('sum').textContent = price(published?.sum ?? 0);
     $('raw').value = published?.text ?? '';
+    renderAccountTotals();
     $('copy').disabled = aiBusy || dirty || !published?.count;
     $('notice').textContent = message || (dirty ? '수정사항 적용을 누르면 복사용 텍스트가 갱신됩니다.'
       : !$('date').value ? '전표생성일자를 선택해 주세요.'
