@@ -192,9 +192,12 @@ export async function mountExpense(root) {
         validAccountCode(mapping[row.cardKey]?.code)) return 'unselected';
     return state;
   }
+  function needsConfirmation(row) {
+    return displayState(row) === 'pending' && (!published || reviewCards.has(row.cardKey));
+  }
   function visibleRows() {
     const query = merchantKey($('transaction-search').value);
-    return transactions.filter(row => (filter==='all' || displayState(row)===filter) &&
+    return transactions.filter(row => (filter==='all' || (filter==='pending' ? needsConfirmation(row) : displayState(row)===filter)) &&
       (!query || merchantKey(row.merchant).includes(query) || row.cardSuffix.includes(query) || merchantKey(mapping[row.cardKey]?.name).includes(query)));
   }
   function canSelect(row) {
@@ -278,6 +281,7 @@ export async function mountExpense(root) {
     updateRecommendationControls();
     $('copy').disabled = true;
     $('ai-status').textContent = '선택한 카드의 거래를 검토하는 중…';
+    let showPending = false;
     try {
       const codes = [];
       for (let start = 0; start < input.length; start += 25) {
@@ -293,16 +297,23 @@ export async function mountExpense(root) {
         else if (row.geminiAccount) setAccount(row, '');
       });
       $('transaction-view').value = 'account';
-      filter = 'all';
       resetSelection();
       publishOutput();
-      const pending = rows.filter(row => stateOf(row) === 'pending').length;
+      const pending = rows.filter(needsConfirmation).length;
+      showPending = pending > 0;
+      filter = showPending ? 'pending' : 'all';
+      if (showPending) $('transaction-search').value = '';
       $('ai-status').textContent = '검토 '+rows.length+'건 · 복사 가능 '+published.count+'건 · 확인 필요 '+pending+'건';
     } catch (error) {
       if (transactions === startedWith) $('ai-status').textContent = error.message;
     } finally {
       aiBusy = false;
       refresh();
+      const heading = $('list-title');
+      if (showPending && heading.getClientRects().length) {
+        root.querySelector('[data-filter="pending"]').focus({preventScroll:true});
+        heading.scrollIntoView({block:'start'});
+      }
     }
   }
 
@@ -342,7 +353,7 @@ export async function mountExpense(root) {
 
   function refresh(message = '') {
     refreshCardSummary();
-    const pending = transactions.filter(row => displayState(row) === 'pending');
+    const pending = transactions.filter(needsConfirmation);
     $('total').textContent = transactions.length+'건';
     $('pending').textContent = pending.length+'건';
     $('count').textContent = (published?.count ?? 0)+'건';
