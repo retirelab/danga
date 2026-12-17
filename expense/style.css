@@ -181,9 +181,16 @@
 }
 
 .expense-tool .expense-ai {
-  padding: .75rem 0;
-  border-bottom: 1px solid #e2e8f0;
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  text-align: center;
 }
+.expense-tool .expense-ai #ai-recommend {
+  width: min(100%, 18rem);
+  min-height: 2.75rem;
+}
+.expense-tool .expense-ai p { margin: 0; }
 .expense-tool .expense-ai-actions {
   display: flex;
   flex-wrap: wrap;
@@ -207,7 +214,6 @@
   padding: .5rem .625rem;
 }
 .expense-tool #ai-status:empty { display: none; }
-.expense-tool #ai-status { margin-top: .375rem; }
 .expense-tool td .ai-suggestion { color: #1d4ed8; }
 @media (max-width: 640px) {
   .expense-tool .expense-ai-fields { grid-template-columns: 1fr; }
